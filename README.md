@@ -2,7 +2,7 @@
 
 Use a Neural Band as a mouse, or preview handwriting on glasses and send it to a focused text field. A Glassly miniapp on the phone reads the gestures. A Seeed Studio XIAO ESP32-S3 turns them into standard mouse and keyboard reports. **The band does not pair directly with the board.**
 
-> **Firmware only.** The Glassly companion is intended for separate distribution through Glassly Miniapp Store. Submission and availability are pending. This repository does not include its source, a package, a download link or an approved first-use pairing flow. **A new build cannot receive wrist input without a compatible, separately provisioned companion.** Building the firmware alone does not make an existing client compatible. Do not replace a working setup to try this build.
+> **Community test release.** Pulse 2.1.1 was submitted to the Glassly Miniapp Store for review. Submission does not mean approval or availability. This repository contains the receiver firmware, hardware and offline QR viewer, not the miniapp. New QR enrollment and both output paths still need physical testing. Do not replace a working installation to test this build.
 
 The simplest output path is **Mac over a USB-C data cable**. It needs no prior Bluetooth bond. The phone still needs a local Wi-Fi path to the board. Bluetooth output to iPhone requires an existing phone bond; wireless Mac and Apple TV are experimental.
 
@@ -48,7 +48,7 @@ python3 provision.py             # check the existing files without printing the
 python3 local_build.py           # compile only; no flash or upload
 ```
 
-The local identity lives **outside this checkout** in `~/.pulse-link-local/`. `pair` is a random shared sender/firmware secret. `hotspot` is an independent random password for the access point. Keep them together in private storage. Read `hotspot` only in a private local viewer when joining Pulse-Link. Never use `pair` as the Wi-Fi password. Use a separate private user environment per board; the helper supports one identity per home directory. Rebuilding with the same credentials retains that identity. **Neither the hotspot password nor a Bluetooth PIN pairs the app.** The companion needs a separate secure enrollment step for this device’s signing secret. That step is not yet available here. Never post the secret, put it in a public app, or send it for review.
+The local identity lives **outside this checkout** in `~/.pulse-link-local/`. `pair` is a random shared sender/firmware secret. `hotspot` is an independent random password for the access point. Keep them together in private storage. Read `hotspot` only in a private local viewer when joining Pulse-Link. Never use `pair` as the Wi-Fi password. Use a separate private user environment per board; the helper supports one identity per home directory. Rebuilding with the same credentials retains that identity. **Neither the hotspot password nor a Bluetooth PIN pairs the app.** The companion needs a separate secure enrollment step for this device’s signing secret. See the private QR instructions below. Never post the secret, put it in a public app, or send it for review.
 
 Each build creates an owner-only directory under that same location. It prints the directory name, not the credentials. Firmware targets `esp32:esp32:XIAO_ESP32S3:USBMode=default` (TinyUSB). The builder verifies stock library hashes and modifies **only a temporary build copy** of BLE for deferred PIN entry, bond preservation and reconnect diagnostics. Do not compile the bare sketch or bypass a revision mismatch.
 
@@ -61,14 +61,28 @@ Each build creates an owner-only directory under that same location. It prints t
 
 ### 3. Before any installation
 
-No command above installs, uploads, resets or erases a device. Wait for a compatible companion and supported provisioning instructions before attempting an end-to-end installation. For the board, first confirm its exact model, flash layout and recovery method. A blank board needs a matching bootloader and partition layout as well as the application. Use the board toolchain's verified layout, **not guessed offsets**. On an existing board, preserve NVS, bonds, bootloader and partitions; back up privately, verify compatibility, then use an application-only procedure. Stop if you cannot distinguish these cases. Do not erase all to solve pairing issues.
+No command above installs, uploads, resets or erases a device. Wait for the matching companion before attempting an end-to-end test. For the board, first confirm its exact model, flash layout and recovery method. A blank board needs a matching bootloader and partition layout as well as the application. Use the board toolchain's verified layout, **not guessed offsets**. On an existing board, preserve NVS, bonds, bootloader and partitions; back up privately, verify compatibility, then use an application-only procedure. Stop if you cannot distinguish these cases. Do not erase all to solve pairing issues.
 
 ## Operation with a matched companion
 
-These instructions describe the existing protocol, not a way to obtain or enroll a new companion.
+### Private QR enrollment for Pulse 2.1.1
+
+Use a separate test receiver and a unique build identity. On the trusted computer that built the firmware, use a private screen with no recording, mirroring or screen sharing. With Python 3 and Tk installed, run from the repository root:
+
+```sh
+python3 -m venv ~/.pulse-link-local/qr-env
+~/.pulse-link-local/qr-env/bin/python -m pip install 'qrcode==8.2'
+~/.pulse-link-local/qr-env/bin/python pairing_qr.py
+```
+
+The offline viewer displays a **reusable credential** for 60 seconds. Escape closes it; closing does not revoke the key. Never post the QR in Discord or send it to anyone. If exposed, replace the receiver credential by rebuilding and reinstalling with a new identity.
+
+Join the same trusted Wi-Fi or the receiver’s Pulse-Link network first. In Pulse, choose **Scan pairing QR**, scan the private display, wait for receiver verification, then tap **Connect**. This is not Bluetooth pairing. Disconnect stops the current session; Forget removes the saved credential from the app, not other copies. Check the destination before testing in a blank note. Report issues to the developer in the Glassly Discord without logs or credentials.
+
+### Operation
 
 1. Power the board from the intended computer. Start in **Glasses** mode, the fresh default. A previous selection can persist across reset or wake.
-2. If the board already has saved Wi-Fi credentials, put the phone on that same trusted network. Otherwise wait about 15 seconds, join **Pulse-Link** with the private `hotspot` password, and stay connected despite the no-internet warning. Open the miniapp and look for **Online**.
+2. If the board already has saved Wi-Fi credentials, put the phone on that same trusted network. Otherwise wait about 15 seconds, join **Pulse-Link** with the private `hotspot` password, and stay connected despite the no-internet warning. Open the enrolled miniapp, tap Connect and look for **Online**.
 3. Release all pinches. Double-tap **BOOT**, not RESET, with less than 330 ms between taps. The cycle is **Glasses → Mac → iPhone → Glasses**. Wait for the selected host to become ready. Mac means *the attached USB host*, not verified macOS.
 4. Rotate your wrist in a safe area, then test an index pinch in a scratch document. The phone's movement test sends real motion; do not use it while in TV mode. Return to Glasses before unplugging or changing hosts.
 
